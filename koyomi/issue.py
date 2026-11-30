@@ -1,0 +1,19 @@
+"""できた投稿を Issue にまとめる（画像はそのまま長押しで保存できる。キャプションはコピー用）"""
+import os, subprocess, glob
+pid, left = os.environ['ID'], int(os.environ.get('LEFT', '0'))
+d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', pid)
+raw = f'https://raw.githubusercontent.com/northwood-jp/modi-instagram/main/koyomi/out/{pid}/'
+cap = open(os.path.join(d, 'caption.txt'), encoding='utf-8').read()
+warn = open(os.path.join(d, 'warnings.txt'), encoding='utf-8').read().strip()
+n = len(glob.glob(os.path.join(d, '*.png')))
+title = cap.splitlines()[0]
+body = ['@northwood-jp こそだて こよみ の投稿ができました。']
+if warn:
+    body += ['', '> ⚠️ **要確認**：文字があふれているかもしれません。画像を見て、おかしければ Claude に直しを頼んでください。', '> ' + warn.replace('\n', '\n> ')]
+body += ['', '**投稿のしかた**', f'1. 下の画像{n}枚を、上から順に長押しで保存（1→{n}の順）',
+         '2. Instagram でカルーセル（複数枚）にして、1枚目から順に選ぶ',
+         '3. キャプションをコピーして貼る → 投稿', '4. 投稿したら、この Issue を閉じる', '']
+body += [f'![{i}]({raw}{i}.png)' for i in range(1, n + 1)]
+body += ['', '**キャプション**（右上のボタンでコピー）', '```', cap, '```', '',
+         f'残りの順番待ち：{left}本' + ('（そろそろ次の投稿を Claude に頼んでください）' if left <= 2 else '')]
+subprocess.run(['gh', 'issue', 'create', '--title', f'【こよみ】{pid} {title}', '--body', '\n'.join(body)], check=True)

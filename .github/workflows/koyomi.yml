@@ -1,0 +1,66 @@
+name: koyomi-instagram
+
+# こそだて こよみ のInstagram投稿を、月曜と木曜の朝6時（日本時間）に1本ずつ作る。
+# できたら Issue を立てる → メールが届く → 画像を保存してInstagramに投稿 → Issue を閉じる。
+on:
+  schedule:
+    - cron: '0 21 * * 0,3'   # 日本時間の月曜・木曜 6:00
+  workflow_dispatch:
+    inputs:
+      id:
+        description: '作り直す投稿のID（例 k05。空なら次の1本）'
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+
+env:
+  START: '2026-12-10'   # この日より前は作らない（12/3・12/7 はケンさんが手で投稿）
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 始める日かどうか
+        id: gate
+        run: |
+          today=$(TZ=Asia/Tokyo date +%F)
+          if [ "${{ github.event_name }}" = "schedule" ] && [[ "$today" < "$START" ]]; then echo "go=no" >> $GITHUB_OUTPUT; else echo "go=yes" >> $GITHUB_OUTPUT; fi
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.go == 'yes'
+        with:
+          python-version: '3.12'
+      - name: 日本語の文字と、画像を作る道具を入れる
+        if: steps.gate.outputs.go == 'yes'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk fonts-noto-cjk-extra fonts-noto-color-emoji
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: 投稿の画像を作る
+        if: steps.gate.outputs.go == 'yes'
+        id: r
+        run: python koyomi/render.py ${{ github.event.inputs.id }}
+      - name: 保存する
+        if: steps.gate.outputs.go == 'yes' && steps.r.outputs.id != ''
+        run: |
+          git config user.name "modi-bot"
+          git config user.email "modi-bot@users.noreply.github.com"
+          git add koyomi/out koyomi/state.json
+          git diff --cached --quiet || git commit -m "こよみの投稿 ${{ steps.r.outputs.id }} を作成"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+      - name: Issue で知らせる
+        if: steps.gate.outputs.go == 'yes' && steps.r.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.r.outputs.id }}
+          LEFT: ${{ steps.r.outputs.left }}
+          REMAKE: ${{ github.event.inputs.id }}
+        run: python koyomi/issue.py
+      - name: 順番待ちが空になったら知らせる
+        if: steps.gate.outputs.go == 'yes' && steps.r.outputs.id == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "【こよみ】投稿の順番待ちが空です" --body "@northwood-jp 用意した投稿をすべて作り終えました。次の投稿を Claude に頼んで posts.json に足してください。"
