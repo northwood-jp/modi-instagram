@@ -16,4 +16,4 @@ body += ['', '**投稿のしかた**', f'1. 下の画像{n}枚を、上から順
 body += [f'![{i}]({raw}{i}.png)' for i in range(1, n + 1)]
 body += ['', '**キャプション**（右上のボタンでコピー）', '```', cap, '```', '',
          f'残りの順番待ち：{left}本' + ('（そろそろ次の投稿を Claude に頼んでください）' if left <= 2 else '')]
-subprocess.run(['gh', 'issue', 'create', '--title', f'【こよみ】{pid} {title}', '--body', '\n'.join(body)], check=True)
+subprocess.run(['gh', 'issue', 'create', '--title', ('【確認用】' if os.environ.get('REMAKE') else '') + f'【こよみ】{pid} {title}', '--body', '\n'.join(body)], check=True)
