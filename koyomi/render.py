@@ -5,7 +5,7 @@ posts.json の順番待ちから、まだ作っていない次の1本を out/<id
         python render.py k05        … 指定の1本（作り直し）
 環境変数 ILL_DIR を入れると、サイトの代わりに手元のイラストのフォルダを使う（試し用）。
 """
-import json, os, sys, shutil, tempfile, urllib.request
+import json, os, sys, shutil, subprocess, tempfile, urllib.request
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -75,6 +75,22 @@ def check(pg, i):
     """文字があふれていないかを見る（あれば知らせる）"""
     return [f'{i}枚目：{x}' for x in pg.evaluate(CHECK_JS)]
 
+def make_reel(out, n):
+    """画像をつないで、リール用の縦長の動画（1080x1920、音なし）を作る。音楽は投稿するときにアプリで付ける。"""
+    show, fade, last = 3.4, 0.35, 3.6
+    args = ['ffmpeg', '-y', '-loglevel', 'error']
+    for i in range(1, n + 1):
+        args += ['-loop', '1', '-t', str(last if i == n else show), '-i', os.path.join(out, f'{i}.png')]
+    f = [f'[{i}:v]scale=1080:1350,pad=1080:1920:0:285:color=0xfbf6ee,setsar=1,fps=30,format=yuv420p[v{i}]' for i in range(n)]
+    prev, t = 'v0', 0.0
+    for i in range(1, n):
+        t += show - fade
+        f.append(f'[{prev}][v{i}]xfade=transition=slideleft:duration={fade}:offset={t:.2f}[x{i}]')
+        prev = f'x{i}'
+    args += ['-filter_complex', ';'.join(f), '-map', f'[{prev}]', '-c:v', 'libx264', '-preset', 'veryfast',
+             '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', os.path.join(out, 'reel.mp4')]
+    subprocess.run(args, check=True)
+
 def render(post):
     out = os.path.join(HERE, 'out', post['id'])
     shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
@@ -93,6 +109,7 @@ def render(post):
             warn += check(pg, i)
         b.close()
     open(os.path.join(out, 'caption.txt'), 'w', encoding='utf-8').write(post['caption'])
+    make_reel(out, len(post['items']) + 2)
     shutil.rmtree(work)
     open(os.path.join(out, 'warnings.txt'), 'w', encoding='utf-8').write('\n'.join(warn))
     return out
