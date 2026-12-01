@@ -37,7 +37,12 @@ def ill(work, name):
 def slides(post, work):
     items = post['items']; n = len(items)
     c = post['cover']; f, _ = ill(work, c['ill'])
-    yield f'<div class="cover">{BUBBLES}{TOP}<h1>{c["title"]}</h1><div class="sub">{c["sub"]}</div><img class="ill" src="{f}"><div class="save">🔖 保存して見返せます</div></div>'
+    if c.get('strong') and os.environ.get('COVER', 'auto') != 'calm':
+        st = c['strong']
+        yield (f'<div class="cover strong">{BUBBLES}{TOP}<div class="lead">{st["lead"]}</div><div class="big">{st["big"]}</div>'
+               f'<div class="after">{st["after"]}</div><div class="sub">{c["sub"]}</div><img class="ill" src="{f}"><div class="save">🔖 保存して見返せます</div></div>')
+    else:
+        yield f'<div class="cover">{BUBBLES}{TOP}<h1>{c["title"]}</h1><div class="sub">{c["sub"]}</div><img class="ill" src="{f}"><div class="save">🔖 保存して見返せます</div></div>'
     for k, s in enumerate(items, 1):
         ci = ''
         if s.get('ill'):

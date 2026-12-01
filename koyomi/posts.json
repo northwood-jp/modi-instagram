@@ -7,7 +7,12 @@
    "cover": {
     "title": "東京で子育てすると<br><em>もらえるお金</em>",
     "sub": "国の制度に、東京都の分が上乗せされます",
-    "ill": "tips/m9.png"
+    "ill": "tips/m9.png",
+    "strong": {
+     "lead": "東京で子育てすると<br>赤ちゃん1人につき",
+     "big": "10<small>万円分</small>",
+     "after": "のギフトがもらえます"
+    }
    },
    "items": [
     {
@@ -97,7 +102,12 @@
    "cover": {
     "title": "パパの育休と<br><em>お金のこと</em>",
     "sub": "休んでいる間のお金、どうなるの？",
-    "ill": "tips/m0.png"
+    "ill": "tips/m0.png",
+    "strong": {
+     "lead": "パパが育休を取ると<br>手取りが、ほぼ",
+     "big": "10<small>割</small>",
+     "after": "最大28日・条件あり"
+    }
    },
    "items": [
     {
