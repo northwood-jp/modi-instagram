@@ -36,7 +36,7 @@ jobs:
       - name: 日本語の文字と、画像を作る道具を入れる
         if: steps.gate.outputs.go == 'yes'
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk fonts-noto-cjk-extra fonts-noto-color-emoji
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk fonts-noto-cjk-extra fonts-noto-color-emoji ffmpeg
           pip install playwright
           python -m playwright install --with-deps chromium
       - name: 投稿の画像を作る
