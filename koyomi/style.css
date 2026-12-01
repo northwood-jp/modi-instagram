@@ -42,4 +42,3 @@ p b{color:#b5704f;font-size:50px}
 .qq:before{content:"“";position:absolute;left:-30px;top:-60px;font-size:180px;color:#fbe6da;z-index:0}
 .qq span{position:relative}
 .qa{position:absolute;left:64px;right:64px;bottom:60px;background:#fbf6ee;border-radius:32px;padding:38px 44px;font-size:38px;line-height:1.75}
-.qa:before{content:"わかる。";display:block;font-weight:900;color:#b5704f;margin-bottom:12px;font-size:42px}
