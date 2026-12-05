@@ -5,3 +5,5 @@
 - `state.json` … 作り終えた投稿のID。
 - `.github/workflows/koyomi.yml` … 月曜・木曜の朝6時（日本時間）に1本作って、Issue で知らせる。
 - イラストは Loose Drawing（loosedrawing.com）の素材。再配布できないので、このリポジトリには置かず、作るたびにこよみのサイトから読む。
+
+決めたこと（投稿の型・トーン＆マナー・結果）は、こよみのリポジトリ（northwood-jp/kosodate-koyomi）の CLAUDE.md「インスタの投稿の作り方とトーン＆マナー」にまとめている。
