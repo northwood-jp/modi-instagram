@@ -1,5 +1,5 @@
 """MoDi Instagram：下書きを読み取って、誌面風の画像を作る（表紙＋1点ずつのアーカイブカード）"""
-import io, json, os, re, datetime
+import io, json, os, re, datetime, subprocess
 from collections import deque
 import numpy as np
 import requests
@@ -157,6 +157,29 @@ def item(p, idx, total):
     return im
 
 
+def make_reel(folder, files):
+    """画像をつないで、リール用の縦長の動画（1080x1920、音なし）を作る。音楽は投稿するときにアプリで付ける"""
+    n, show, fade, last = len(files), 3.4, 0.35, 3.6
+    out = folder + '/reel.mp4'
+    args = ['ffmpeg', '-y', '-loglevel', 'error']
+    for i, f in enumerate(files):
+        args += ['-loop', '1', '-t', str(last if i == n - 1 else show), '-i', f]
+    flt = ['[{}:v]scale=1080:1350,pad=1080:1920:0:285:color=0xf4f0e6,setsar=1,fps=30,format=yuv420p[v{}]'.format(i, i) for i in range(n)]
+    prev, t = 'v0', 0.0
+    for i in range(1, n):
+        t += show - fade
+        flt.append('[{}][v{}]xfade=transition=slideleft:duration={}:offset={:.2f}[x{}]'.format(prev, i, fade, t, i))
+        prev = 'x{}'.format(i)
+    args += ['-filter_complex', ';'.join(flt), '-map', '[{}]'.format(prev), '-c:v', 'libx264', '-preset', 'veryfast',
+             '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]
+    try:
+        subprocess.run(args, check=True)
+        return out
+    except Exception as e:
+        print('リールの動画を作れませんでした：', e)
+        return ''
+
+
 def main():
     r = requests.get(GAS_URL, params={'mode': 'igdrafts', 'token': GAS_TOKEN}, timeout=60)
     drafts = r.json().get('drafts', [])
@@ -174,7 +197,8 @@ def main():
         for i, p in enumerate(prods, start=2):
             img = item(p, i, total)
             path = folder + '/{}.jpg'.format(i); img.save(path, 'JPEG', quality=92); files.append(path)
-        manifest.append({'row': dft['row'], 'files': files})
+        reel = make_reel(folder, files) if len(files) >= 2 else ''
+        manifest.append({'row': dft['row'], 'files': files, 'reel': reel, 'title': (dft.get('headline1', '') + dft.get('headline2', ''))})
         print('作成：', folder)
     with open('manifest.json', 'w') as f:
         json.dump(manifest, f, ensure_ascii=False)
