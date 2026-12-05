@@ -96,6 +96,16 @@ def make_reel(out, n):
              '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', os.path.join(out, 'reel.mp4')]
     subprocess.run(args, check=True)
 
+# 手で投稿した最初の3本の表紙（k1〜k3）。プロフィールの一覧で同じ絵が並ばないように、表紙はこれと直近の投稿に重ねない
+MANUAL_COVERS = ['welcome-ninpu.png', 'tips/m0.png', 'tips/m0.png']
+
+def cover_warn(posts, post):
+    """表紙のイラストが、直前の3本と同じなら知らせる"""
+    covers = MANUAL_COVERS + [p['cover']['ill'].split('|')[0] for p in posts]
+    i = len(MANUAL_COVERS) + [p['id'] for p in posts].index(post['id'])
+    mine = covers[i]
+    return ['表紙のイラストが直前の投稿と同じです（' + mine + '）'] if mine in covers[max(0, i - 3):i] else []
+
 def render(post):
     out = os.path.join(HERE, 'out', post['id'])
     shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
@@ -130,6 +140,9 @@ def main():
         if not post:
             print('NONE'); return
     out = render(post)
+    cw = cover_warn(posts, post)
+    if cw:
+        open(os.path.join(out, 'warnings.txt'), 'a', encoding='utf-8').write(('\n' if open(os.path.join(out, 'warnings.txt'), encoding='utf-8').read() else '') + '\n'.join(cw))
     w = open(os.path.join(out, 'warnings.txt'), encoding='utf-8').read()
     if w: print('WARN\n' + w)
     if len(sys.argv) == 1:   # 指定して作り直したときは、順番待ちを進めない
