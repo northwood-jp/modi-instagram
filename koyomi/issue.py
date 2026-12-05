@@ -1,5 +1,5 @@
 """できた投稿を Issue にまとめる（画像はそのまま長押しで保存できる。キャプションはコピー用）"""
-import os, subprocess, glob
+import os, subprocess, glob, re, datetime
 pid, left = os.environ['ID'], int(os.environ.get('LEFT', '0'))
 d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', pid)
 raw = f'https://raw.githubusercontent.com/northwood-jp/modi-instagram/main/koyomi/out/{pid}/'
@@ -16,6 +16,13 @@ body += ['', '**投稿のしかた**', f'1. 下の画像{n}枚を、上から順
          '3. キャプションをコピーして貼る → 投稿', '4. 投稿したら、この Issue を閉じる', '',
          f'**リール用の動画**（同じ中身・音なし）：[reel.mp4 をひらく]({raw}reel.mp4)',
          '同じ日のお昼ごろに、リールとして投稿します（朝にカルーセル、お昼にリール）。音楽は投稿するときにアプリで選んで付けてください。', '']
+# リールのキャプションの試し（2026-12-05 ケンさん決定）：12/6 から1日おきに「全部」と「ハッシュタグだけ」。数字が変わるなら良い方を採用
+today = (datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))).date()
+tags = ' '.join(re.findall(r'#[^\s#（）()]*[^\s#（）()0-9][^\s#（）()]*', cap))
+if (today - datetime.date(2026, 12, 6)).days % 2 == 0:
+    body += ['🧪 **今日のリールのキャプション：全部入れる**（下のキャプションをそのまま。明日はハッシュタグだけの日）', '']
+else:
+    body += ['🧪 **今日のリールのキャプション：ハッシュタグだけ**（下の1行だけを貼る。カルーセルは今までどおり全部）', '```', tags, '```', '']
 body += [f'![{i}]({raw}{i}.png)' for i in range(1, n + 1)]
 body += ['', '**キャプション**（右上のボタンでコピー）', '```', cap, '```', '',
          f'残りの順番待ち：{left}本' + ('（そろそろ次の投稿を Claude に頼んでください）' if left <= 5 else '')]
