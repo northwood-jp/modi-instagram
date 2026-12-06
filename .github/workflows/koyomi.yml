@@ -4,7 +4,7 @@ name: koyomi-instagram
 # できたら Issue を立てる → メールが届く → 画像を保存してInstagramに投稿 → Issue を閉じる。
 on:
   schedule:
-    - cron: '0 21 * * *'   # 日本時間の毎朝 6:00
+    - cron: '7 21 * * *'   # 日本時間の毎朝 6:07ごろ（ちょうど0分は混んで遅れたり飛ばされたりしやすい。実際は1〜2時間遅れることもある）
   workflow_dispatch:
     inputs:
       id:
@@ -24,11 +24,15 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
       - name: 始める日かどうか
         id: gate
         run: |
           today=$(TZ=Asia/Tokyo date +%F)
-          if [ "${{ github.event_name }}" = "schedule" ] && [[ "$today" < "$START" ]]; then echo "go=no" >> $GITHUB_OUTPUT; else echo "go=yes" >> $GITHUB_OUTPUT; fi
+          # 自動のときは、今日もう1本作っていたら作らない（自動が遅れて、手で動かしたあとに来たとき2本目を作らないように）
+          last=$(TZ=Asia/Tokyo git log -1 --grep='こよみの投稿' --date=format-local:%F --format=%cd)
+          if [ "${{ github.event_name }}" = "schedule" ] && { [[ "$today" < "$START" ]] || [ "$last" = "$today" ]; }; then echo "go=no" >> $GITHUB_OUTPUT; else echo "go=yes" >> $GITHUB_OUTPUT; fi
       - uses: actions/setup-python@v5
         if: steps.gate.outputs.go == 'yes'
         with:
