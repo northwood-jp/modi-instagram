@@ -52,6 +52,7 @@ jobs:
         run: |
           git config user.name "modi-bot"
           git config user.email "modi-bot@users.noreply.github.com"
+          python koyomi/pack.py ${{ steps.r.outputs.id }}   # 画像・動画・キャプションを1つの zip に
           git add koyomi/out koyomi/state.json
           git diff --cached --quiet || git commit -m "こよみの投稿 ${{ steps.r.outputs.id }} を作成"
           for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
