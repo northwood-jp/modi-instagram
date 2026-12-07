@@ -81,12 +81,14 @@ def check(pg, i):
     return [f'{i}枚目：{x}' for x in pg.evaluate(CHECK_JS)]
 
 def make_reel(out, n):
-    """画像をつないで、リール用の縦長の動画（1080x1920、音なし）を作る。音楽は投稿するときにアプリで付ける。"""
+    """画像をつないで、リール用の縦長の動画（1080x1920、音なし）を作る。音楽は投稿するときにアプリで付ける。
+    プロフィールの一覧はリールの真ん中を 3:4 で切り取るので、画像をその枠いっぱい（1152x1440 の左右を少し切る）に置く。
+    こうするとフィードの投稿と一覧での見え方（見出し・ボタンの位置）がそろう。左右の余白は70px以上あるので文字は切れない"""
     show, fade, last = 3.4, 0.35, 3.6
     args = ['ffmpeg', '-y', '-loglevel', 'error']
     for i in range(1, n + 1):
         args += ['-loop', '1', '-t', str(last if i == n else show), '-i', os.path.join(out, f'{i}.png')]
-    f = [f'[{i}:v]scale=1080:1350,pad=1080:1920:0:285:color=0xfbf6ee,setsar=1,fps=30,format=yuv420p[v{i}]' for i in range(n)]
+    f = [f'[{i}:v]scale=1152:1440,crop=1080:1440,pad=1080:1920:0:240:color=0xfbf6ee,setsar=1,fps=30,format=yuv420p[v{i}]' for i in range(n)]
     prev, t = 'v0', 0.0
     for i in range(1, n):
         t += show - fade
