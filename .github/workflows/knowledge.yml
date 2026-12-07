@@ -1,0 +1,74 @@
+name: modi-knowledge-reel
+
+# MoDi のリール「KNOWLEDGE FILE」（知識ネタ）を、月・水・金の夕方に1本ずつ作る（2026-12-07 ケンさん）。
+# リール＝知らない人に届ける「折込チラシ」、フィード＝来てくれた人へのカタログ。
+# できたら Issue → メールが届く → 動画を保存してリールで投稿 → Issue を閉じる。
+on:
+  schedule:
+    # 日本時間の 16:07・17:07・18:07 に試す（GitHub の自動は混むと飛ばされることがある）。1本できた日はあとの回は何もしない
+    - cron: '7 7 * * 1,3,5'
+    - cron: '7 8 * * 1,3,5'
+    - cron: '7 9 * * 1,3,5'
+  workflow_dispatch:
+    inputs:
+      id:
+        description: '作り直すID（例 kf04。空なら次の1本）'
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+
+env:
+  START: '2026-12-09'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+      - name: 作る日かどうか
+        id: gate
+        run: |
+          today=$(TZ=Asia/Tokyo date +%F)
+          last=$(TZ=Asia/Tokyo git log -1 --grep='MoDiのリール' --date=format-local:%F --format=%cd)
+          if [ "${{ github.event_name }}" = "schedule" ] && { [[ "$today" < "$START" ]] || [ "$last" = "$today" ]; }; then echo "go=no" >> $GITHUB_OUTPUT; else echo "go=yes" >> $GITHUB_OUTPUT; fi
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.go == 'yes'
+        with:
+          python-version: '3.12'
+      - name: 日本語の文字と、画像を作る道具を入れる
+        if: steps.gate.outputs.go == 'yes'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk ffmpeg
+          pip install playwright pillow numpy requests
+          python -m playwright install --with-deps chromium
+      - name: リールを作る
+        if: steps.gate.outputs.go == 'yes'
+        id: r
+        run: python knowledge/render.py ${{ github.event.inputs.id }}
+      - name: 保存する
+        if: steps.gate.outputs.go == 'yes' && steps.r.outputs.id != ''
+        run: |
+          git config user.name "modi-bot"
+          git config user.email "modi-bot@users.noreply.github.com"
+          python knowledge/pack.py ${{ steps.r.outputs.id }}
+          git add knowledge/out knowledge/state.json
+          git diff --cached --quiet || git commit -m "MoDiのリール ${{ steps.r.outputs.id }} を作成"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+      - name: Issue で知らせる
+        if: steps.gate.outputs.go == 'yes' && steps.r.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.r.outputs.id }}
+          LEFT: ${{ steps.r.outputs.left }}
+          REMAKE: ${{ github.event.inputs.id }}
+        run: python knowledge/issue.py
+      - name: 順番待ちが空になったら知らせる
+        if: steps.gate.outputs.go == 'yes' && steps.r.outputs.id == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "【MoDi】リールの順番待ちが空です" --body "@northwood-jp 用意した KNOWLEDGE FILE をすべて作り終えました。次のネタを Claude に頼んで knowledge/posts.json に足してください。"
