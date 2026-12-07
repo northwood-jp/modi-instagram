@@ -17,5 +17,6 @@ with zipfile.ZipFile(os.path.join(d, f'{pid}.zip'), 'w', zipfile.ZIP_DEFLATED) a
     if os.path.exists(os.path.join(d, 'reel.mp4')):
         z.write(os.path.join(d, 'reel.mp4'), f'{folder}リール.mp4')
     z.writestr(f'{folder}キャプション（全部）.txt', cap)
-    z.writestr(f'{folder}キャプション（ハッシュタグだけ）.txt', tags + '\n')
+    if os.path.exists(os.path.join(d, 'reel.mp4')):   # ハッシュタグだけはリール用（あるあるはリールなし）
+        z.writestr(f'{folder}キャプション（ハッシュタグだけ）.txt', tags + '\n')
 print('まとめました：', os.path.join(d, f'{pid}.zip'))

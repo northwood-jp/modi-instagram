@@ -124,7 +124,11 @@ def render(post):
             warn += check(pg, i)
         b.close()
     open(os.path.join(out, 'caption.txt'), 'w', encoding='utf-8').write(post['caption'])
-    make_reel(out, len(post['items']) + 2)
+    # あるあるはフィードだけ（リール＝折込チラシは「なるほど」ネタ、フィード＝カタログでファンになってもらう。2026-12-07 ケンさん）
+    if post.get('type') != 'aru':
+        make_reel(out, len(post['items']) + 2)
+    elif os.path.exists(os.path.join(out, 'reel.mp4')):
+        os.remove(os.path.join(out, 'reel.mp4'))
     shutil.rmtree(work)
     open(os.path.join(out, 'warnings.txt'), 'w', encoding='utf-8').write('\n'.join(warn))
     return out
