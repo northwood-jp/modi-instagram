@@ -37,7 +37,16 @@ def ill(work, name):
 def slides(post, work):
     items = post['items']; n = len(items)
     c = post['cover']; f, _ = ill(work, c['ill'])
-    if c.get('strong') and os.environ.get('COVER', 'auto') != 'calm':
+    # 気持ちで止める表紙（2026-12-08）：1枚目は気持ちを言い当てる一言＋場面の絵、2枚目に数字の表紙。感情で止めて、情報で保存してもらう
+    if c.get('emo'):
+        e = c['emo']; fe, _ = ill(work, e['ill'])
+        yield (f'<div class="cover emo">{BUBBLES}{TOP}<div class="emobox"><h1>{e["copy"]}</h1><div class="hint">{e["hint"]}</div></div>'
+               f'<img class="ill" src="{fe}"><div class="save">🔖 保存して見返せます</div></div>')
+        if c.get('strong'):
+            st = c['strong']
+            yield (f'<div class="cover strong">{BUBBLES}{TOP}<div class="lead">{st["lead"]}</div><div class="big">{st["big"]}</div>'
+                   f'<div class="after">{st["after"]}</div><div class="sub">{c["sub"]}</div><img class="ill" src="{f}"></div>')
+    elif c.get('strong') and os.environ.get('COVER', 'auto') != 'calm':
         st = c['strong']
         yield (f'<div class="cover strong">{BUBBLES}{TOP}<div class="lead">{st["lead"]}</div><div class="big">{st["big"]}</div>'
                f'<div class="after">{st["after"]}</div><div class="sub">{c["sub"]}</div><img class="ill" src="{f}"><div class="save">🔖 保存して見返せます</div></div>')
@@ -68,7 +77,9 @@ CHECK_JS = '''() => {
   const lines = s => { const e = document.querySelector(s); if (!e) return 0;
     return Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)); };
   const w = [];
-  if (lines('.cover h1') > 2) w.push('表紙の見出しが3行以上');
+  if (lines('.cover:not(.emo) h1') > 2) w.push('表紙の見出しが3行以上');
+  if (lines('.cover.emo h1') > 3) w.push('表紙の一言が4行以上');
+  const eb = r('.emobox'), ei = r('.cover.emo .ill'); if (eb && ei && eb.bottom > ei.top + 40) w.push('表紙の一言と絵が重なる');
   if (lines('.card h2') > 2) w.push('見出しが3行以上');
   if (lines('.qq span') > 2) w.push('あるあるの一言が3行以上');
   const q = r('.qq'), a = r('.qa'); if (q && a && q.bottom > a.top - 10) w.push('あるあるの一言と説明が重なる');
@@ -103,7 +114,7 @@ MANUAL_COVERS = ['welcome-ninpu.png', 'tips/m0.png', 'tips/m0.png']
 
 def cover_warn(posts, post):
     """表紙のイラストが、直前の3本と同じなら知らせる"""
-    covers = MANUAL_COVERS + [p['cover']['ill'].split('|')[0] for p in posts]
+    covers = MANUAL_COVERS + [(p['cover'].get('emo') or p['cover'])['ill'].split('|')[0] for p in posts]
     i = len(MANUAL_COVERS) + [p['id'] for p in posts].index(post['id'])
     mine = covers[i]
     return ['表紙のイラストが直前の投稿と同じです（' + mine + '）'] if mine in covers[max(0, i - 3):i] else []
@@ -128,7 +139,7 @@ def render(post):
     open(os.path.join(out, 'caption.txt'), 'w', encoding='utf-8').write(post['caption'])
     # あるあるはフィードだけ（リール＝折込チラシは「なるほど」ネタ、フィード＝カタログでファンになってもらう。2026-12-07 ケンさん）
     if post.get('type') != 'aru':
-        make_reel(out, len(post['items']) + 2)
+        make_reel(out, len([x for x in os.listdir(out) if x.endswith('.png')]))
     elif os.path.exists(os.path.join(out, 'reel.mp4')):
         os.remove(os.path.join(out, 'reel.mp4'))
     shutil.rmtree(work)

@@ -125,6 +125,11 @@
      "lead": "ママの国民年金の保険料が<br>最大",
      "big": "13<small>か月分</small>",
      "after": "免除に（産前産後4か月＋育児9か月）"
+    },
+    "emo": {
+     "copy": "フリーランスに、<br>産休なんてない。<br><em>…と思ってた。</em>",
+     "hint": "国民年金が、最大13か月分お休みに →",
+     "ill": "welcome-ninpu.png"
     }
    },
    "items": [
@@ -178,11 +183,16 @@
    "cover": {
     "title": "パパの育休と<br><em>お金のこと</em>",
     "sub": "休んでいる間のお金、どうなるの？",
-    "ill": "tips/m1.png",
+    "ill": "tips/m0.png",
     "strong": {
      "lead": "パパが育休を取ると<br>手取りが、ほぼ",
      "big": "10<small>割</small>",
      "after": "最大28日・条件あり"
+    },
+    "emo": {
+     "copy": "育休、取りたい。<br><em>でも、お金が…。</em>",
+     "hint": "手取りがほぼ10割になる28日間があります →",
+     "ill": "tips/m1.png"
     }
    },
    "items": [
@@ -265,11 +275,16 @@
    "cover": {
     "title": "産休・育休中の<br><em>お金のこと</em>",
     "sub": "会社員のママへ。休んでいる間はどうなる？",
-    "ill": "tips/m0.png",
+    "ill": "tips/y2.png",
     "strong": {
      "lead": "育休中は<br>休業前の給料の",
      "big": "67<small>%</small>",
      "after": "が給付されます（180日まで）"
+    },
+    "emo": {
+     "copy": "育休中のお金、<br>こわくて<br><em>見ないふりしてた。</em>",
+     "hint": "休む前の給料の67%が、給付されます →",
+     "ill": "tips/m0.png"
     }
    },
    "items": [

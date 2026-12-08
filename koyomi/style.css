@@ -52,3 +52,9 @@ p b{color:#b5704f;font-size:50px}
 .cover.strong .sub{top:820px;color:#6e5a4a}
 .cover.strong .ill{width:430px}
 .cover .save{background:#e8a98b;border-color:#e8a98b;color:#fff}
+
+/* 気持ちで止める表紙（2026-12-08）。一言の書き出し（280）とボタン（下から150）はほかの表紙と同じ位置 */
+.cover.emo .emobox{position:absolute;left:80px;right:80px;top:280px}
+.cover.emo h1{position:static;font-size:88px;line-height:1.38;font-weight:900;letter-spacing:.02em}
+.cover.emo .hint{display:inline-block;margin-top:44px;font-size:40px;font-weight:900;color:#6e5a4a;background:#fff;border:3px solid #e9dfd2;border-radius:20px;padding:10px 26px}
+.cover.emo .ill{width:520px;right:60px;bottom:110px}
