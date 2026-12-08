@@ -113,6 +113,27 @@ def cover(draft, no):
     return im
 
 
+def cover_coord(draft, no):
+    """コーデの回の表紙：コーデ画像を大きく、下の帯に見出し"""
+    p0 = draft['products'][0]
+    im = Image.new('RGB', (W, H), CREAM)
+    try:
+        ph = fit(fetch(p0['img']), W - 120, 930)
+        im.paste(ph, ((W - ph.width) // 2, 130))
+    except Exception as e:
+        print('コーデ画像の取得に失敗:', e)
+    d = ImageDraw.Draw(im)
+    d.text((60, 55), 'MoDi', font=font(SANS_B, 40), fill=OLIVE)
+    d.text((1020, 70), 'COORDINATE FILE  No.{}'.format(p0.get('no') or no), font=font(SANS_R, 22), fill=(110, 110, 95), anchor='ra')
+    d.rectangle([0, 1080, W, H], fill=OLIVE)
+    f = font(SERIF_B, 58)
+    t = (draft.get('headline1', '') + draft.get('headline2', '')).strip()
+    d.text((60, 1112), t, font=f, fill=CREAM)
+    d.text((60, 1200), draft.get('sub', ''), font=font(SANS_R, 28), fill=TAN)
+    d.text((60, H - 52), 'MILITARY ARCHIVE CURATION STORE', font=font(SANS_R, 18), fill=(200, 196, 170))
+    return im
+
+
 def item(p, idx, total):
     """2枚目以降：1点ずつのアーカイブカード"""
     im = Image.new('RGB', (W, H), CREAM)
@@ -191,8 +212,12 @@ def main():
         os.makedirs(folder, exist_ok=True)
         files = []
         prods = dft.get('products', [])
+        if prods and prods[0].get('role') == 'コーデ':   # コーデの回：1枚目はコーデ画像、2枚目からは着ている物
+            img = cover_coord(dft, dft['row'] - 1)
+            prods = prods[1:]
+        else:
+            img = cover(dft, dft['row'] - 1)
         total = 1 + len(prods)
-        img = cover(dft, dft['row'] - 1)
         path = folder + '/1.jpg'; img.save(path, 'JPEG', quality=92); files.append(path)
         for i, p in enumerate(prods, start=2):
             img = item(p, i, total)
