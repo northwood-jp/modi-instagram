@@ -222,7 +222,8 @@ def main():
         for i, p in enumerate(prods, start=2):
             img = item(p, i, total)
             path = folder + '/{}.jpg'.format(i); img.save(path, 'JPEG', quality=92); files.append(path)
-        reel = make_reel(folder, files) if len(files) >= 2 else ''
+        # フィードと同じ中身のリールは作らない（2026-12-08 ケンさん：リール＝KNOWLEDGE FILE、フィード＝カタログ）
+        reel = ''
         manifest.append({'row': dft['row'], 'files': files, 'reel': reel, 'title': (dft.get('headline1', '') + dft.get('headline2', ''))})
         print('作成：', folder)
     with open('manifest.json', 'w') as f:
