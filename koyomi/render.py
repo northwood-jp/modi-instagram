@@ -81,6 +81,7 @@ CHECK_JS = '''() => {
   if (lines('.cover.emo h1') > 3) w.push('表紙の一言が4行以上');
   const eb = r('.emobox'), ei = r('.cover.emo .ill'); if (eb && ei && eb.bottom > ei.top + 40) w.push('表紙の一言と絵が重なる');
   if (lines('.card h2') > 2) w.push('見出しが3行以上');
+  if (lines('.cta h2') > 2) w.push('最後の1枚の見出しが3行以上');
   if (lines('.qq span') > 2) w.push('あるあるの一言が3行以上');
   const q = r('.qq'), a = r('.qa'); if (q && a && q.bottom > a.top - 10) w.push('あるあるの一言と説明が重なる');
   const p = r('.card p'), c = r('.card'); if (p && c && p.bottom > c.bottom - 30) w.push('本文がカードからはみ出す');
