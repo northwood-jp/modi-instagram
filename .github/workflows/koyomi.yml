@@ -14,6 +14,10 @@ on:
       id:
         description: '作り直す投稿のID（例 k05。空なら次の1本）'
         required: false
+      auto:
+        description: 'Apps Script からの自動実行（今日もう作っていたら何もしない）'
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -36,7 +40,7 @@ jobs:
           today=$(TZ=Asia/Tokyo date +%F)
           # 自動のときは、今日もう1本作っていたら作らない（自動が遅れて、手で動かしたあとに来たとき2本目を作らないように）
           last=$(TZ=Asia/Tokyo git log -1 --grep='こよみの投稿' --date=format-local:%F --format=%cd)
-          if [ "${{ github.event_name }}" = "schedule" ] && { [[ "$today" < "$START" ]] || [ "$last" = "$today" ]; }; then echo "go=no" >> $GITHUB_OUTPUT; else echo "go=yes" >> $GITHUB_OUTPUT; fi
+          if { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.auto }}" = "true" ]; } && { [[ "$today" < "$START" ]] || [ "$last" = "$today" ]; }; then echo "go=no" >> $GITHUB_OUTPUT; else echo "go=yes" >> $GITHUB_OUTPUT; fi
       - uses: actions/setup-python@v5
         if: steps.gate.outputs.go == 'yes'
         with:
