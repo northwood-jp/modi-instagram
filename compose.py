@@ -117,14 +117,23 @@ def cover_coord(draft, no):
     """コーデの回の表紙：コーデ画像を大きく、下の帯に見出し"""
     p0 = draft['products'][0]
     im = Image.new('RGB', (W, H), CREAM)
+    # 表紙は、サイトで公開しているコーデ画像（直したあとの最新版）を使う。
+    # 下書きに入ってくるのは選んだときの候補の画像で、あとで直した分（靴の大きさなど）が入っていないため（2026-12-17）
+    img_url = p0['img']
+    if p0.get('no'):
+        img_url = 'https://raw.githubusercontent.com/northwood-jp/modi-journal/main/static/{}.jpg'.format(str(p0['no']).zfill(3))
     try:
-        ph = fit(fetch(p0['img']), W - 120, 930)
+        try:
+            src = fetch(img_url)
+        except Exception:
+            src = fetch(p0['img'])
+        ph = fit(src, W - 120, 930)
         im.paste(ph, ((W - ph.width) // 2, 130))
     except Exception as e:
         print('コーデ画像の取得に失敗:', e)
     d = ImageDraw.Draw(im)
     d.text((60, 55), 'MoDi', font=font(SANS_B, 40), fill=OLIVE)
-    d.text((1020, 70), 'COORDINATE FILE  No.{}'.format(p0.get('no') or no), font=font(SANS_R, 22), fill=(110, 110, 95), anchor='ra')
+    d.text((1020, 70), 'COORDINATE FILE  No.{}'.format(str(p0.get('no') or no).zfill(3)), font=font(SANS_R, 22), fill=(110, 110, 95), anchor='ra')
     d.rectangle([0, 1080, W, H], fill=OLIVE)
     f = font(SERIF_B, 58)
     t = (draft.get('headline1', '') + draft.get('headline2', '')).strip()
