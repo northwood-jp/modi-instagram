@@ -194,7 +194,9 @@ def make_reel(folder, files):
     args = ['ffmpeg', '-y', '-loglevel', 'error']
     for i, f in enumerate(files):
         args += ['-loop', '1', '-t', str(last if i == n - 1 else show), '-i', f]
-    flt = ['[{}:v]scale=1080:1350,pad=1080:1920:0:285:color=0xf4f0e6,setsar=1,fps=30,format=yuv420p[v{}]'.format(i, i) for i in range(n)]
+    # プロフィールの一覧はリールの真ん中を 3:4 で切り取るので、画像をその枠いっぱい（1152x1440 の左右を少し切る）に置く。
+    # こうすると一覧で、同じ中身のフィードの投稿と同じ見え方になる（こよみと同じ。2026-12-18）
+    flt = ['[{}:v]scale=1152:1440,crop=1080:1440,pad=1080:1920:0:240:color=0xf4f0e6,setsar=1,fps=30,format=yuv420p[v{}]'.format(i, i) for i in range(n)]
     prev, t = 'v0', 0.0
     for i in range(1, n):
         t += show - fade
