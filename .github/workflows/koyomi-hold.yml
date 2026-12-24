@@ -1,0 +1,32 @@
+name: koyomi-hold
+
+# こよみの投稿のお知らせに「止めて」と返信（コメント）したら、その投稿を自動で載せない
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  hold:
+    # 公開リポジトリなので、持ち主の返信だけを聞く
+    if: github.event.comment.user.login == github.repository_owner && contains(github.event.issue.title, '【こよみ】k') && startsWith(github.event.comment.body, '止め')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 止める
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.issue.title }}
+          NUM: ${{ github.event.issue.number }}
+        run: |
+          id=$(python3 koyomi/hold.py "$TITLE"); [ -n "$id" ] || exit 0
+          git config user.name "modi-bot"
+          git config user.email "modi-bot@users.noreply.github.com"
+          git add koyomi/state.json
+          git diff --cached --quiet || git commit -m "こよみ：$id は自動で載せない"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && ok=1 && break; sleep 5; done
+          [ "$ok" = 1 ] && gh issue comment "$NUM" --body "止めました。$id は自動では載せません（もう載っていたときは、アプリで消してください）。"

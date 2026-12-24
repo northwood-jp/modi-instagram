@@ -5,7 +5,7 @@ posts.json の順番待ちから、まだ作っていない次の1本を out/<id
         python render.py k05        … 指定の1本（作り直し）
 環境変数 ILL_DIR を入れると、サイトの代わりに手元のイラストのフォルダを使う（試し用）。
 """
-import json, os, sys, shutil, subprocess, tempfile, urllib.request
+import datetime, json, os, sys, shutil, subprocess, tempfile, urllib.request
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -135,6 +135,7 @@ def render(post):
             open(html, 'w', encoding='utf-8').write(f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body>{body}</body></html>')
             pg.goto('file://' + html); pg.wait_for_load_state('networkidle')
             pg.screenshot(path=os.path.join(out, f'{i}.png'))
+            pg.screenshot(path=os.path.join(out, f'{i}.jpg'), type='jpeg', quality=93)  # 自動投稿用（公式の仕組みは JPEG だけ）
             warn += check(pg, i)
         b.close()
     open(os.path.join(out, 'caption.txt'), 'w', encoding='utf-8').write(post['caption'])
@@ -165,6 +166,12 @@ def main():
     if w: print('WARN\n' + w)
     if len(sys.argv) == 1:   # 指定して作り直したときは、順番待ちを進めない
         state['done'].append(post['id'])
+        # 自動投稿（poster/worker.js）が見る：作った時刻・リールがあるか・画像の枚数
+        state.setdefault('made', {})[post['id']] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+        state['made'] = dict(list(state['made'].items())[-10:])
+        state.setdefault('pages', {})[post['id']] = len([x for x in os.listdir(out) if x.endswith('.jpg')])
+        if os.path.exists(os.path.join(out, 'reel.mp4')):
+            state.setdefault('reel', []).append(post['id'])
     json.dump(state, open(sp, 'w'), ensure_ascii=False, indent=1)
     left = len([p for p in posts if p['id'] not in state['done']])
     print(f'ID={post["id"]}\nLEFT={left}')

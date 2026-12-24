@@ -25,6 +25,7 @@ permissions:
 
 env:
   START: '2026-12-06'   # この日より前は作らない（k1〜k3 はケンさんが手で投稿）
+  POSTER_URL: 'https://koyomi-poster.warashibe.workers.dev'   # 自動投稿の仕組み（koyomi/poster）
 
 jobs:
   build:
@@ -55,6 +56,12 @@ jobs:
         if: steps.gate.outputs.go == 'yes'
         id: r
         run: python koyomi/render.py ${{ github.event.inputs.id }}
+      - name: 自動投稿の見張り（きのうの分が載ったか）
+        if: steps.gate.outputs.go == 'yes' && github.event.inputs.id == ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python koyomi/check.py
       - name: 保存する
         if: steps.gate.outputs.go == 'yes' && steps.r.outputs.id != ''
         run: |

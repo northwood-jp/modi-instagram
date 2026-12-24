@@ -1,5 +1,6 @@
 """できた投稿を Issue にまとめる（画像はそのまま長押しで保存できる。キャプションはコピー用）"""
 import os, subprocess, glob, re, datetime
+from check import status
 pid, left = os.environ['ID'], int(os.environ.get('LEFT', '0'))
 d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', pid)
 raw = f'https://raw.githubusercontent.com/northwood-jp/modi-instagram/main/koyomi/out/{pid}/'
@@ -10,6 +11,10 @@ title = cap.splitlines()[0]
 body = ['@northwood-jp こそだて こよみ の投稿ができました。']
 if warn:
     body += ['', '> ⚠️ **要確認**：文字があふれているかもしれません。画像を見て、おかしければ Claude に直しを頼んでください。', '> ' + warn.replace('\n', '\n> ')]
+auto = (status() or {}).get('mode') == 'live'
+if auto:
+    body += ['', '🤖 **自動で載ります**：9時ごろフィード' + ('、18時ごろリール' if os.path.exists(os.path.join(d, 'reel.mp4')) else '') + '。何もしなくて大丈夫です。',
+             '**載せたくないときは、このメールに「止めて」と返信してください**（この投稿だけ止まります）。', '', '<details><summary>手で投稿するとき</summary>', '']
 body += ['', f'📦 **[まとめてダウンロード（{pid}.zip）]({raw}{pid}.zip)**　フィードの画像' + ('・リールの動画・キャプション' if os.path.exists(os.path.join(d, 'reel.mp4')) else '・キャプション') + 'が1つのフォルダに入っています', '']
 body += ['**投稿のしかた**', f'1. 下の画像{n}枚を、上から順に長押しで保存（1→{n}の順）',
          '2. Instagram でカルーセル（複数枚）にして、1枚目から順に選ぶ',
@@ -22,6 +27,8 @@ if has_reel:
              '同じ日の夕方ごろに、リールとして投稿します（朝にカルーセル、夕方にリール。伸びた k2 が夕方だったため）。音楽は投稿するときにアプリで選んで付けてください。', '']
 else:
     body += ['**今日はフィードだけ**（あるあるはリールにしない。リール＝知らない人に届ける「なるほど」ネタ、フィード＝来てくれた人に親しみを持ってもらう）', '']
+if auto:
+    body += ['</details>', '']
 # リールのキャプションは毎回全部（2026-12-08 ケンさん：長さは数字に関係なさそう、と試しを終了）
 body += [f'![{i}]({raw}{i}.png)' for i in range(1, n + 1)]
 body += ['', '**キャプション**（右上のボタンでコピー）', '```', cap, '```', '',

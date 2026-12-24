@@ -1,0 +1,10 @@
+{
+  // MODE：off＝何もしない／dry＝載せる直前まで試す／live＝載せる。鍵は `wrangler secret put IG_TOKEN`（ここには書かない）
+  "name": "koyomi-poster",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "triggers": { "crons": ["10 * * * *"] },
+  "vars": { "MODE": "off", "SELF": "https://koyomi-poster.warashibe.workers.dev" },
+  "kv_namespaces": [{ "binding": "KV", "id": "2d6bdb05f02946449cd42eb5d006bcc5" }]
+}
